@@ -202,7 +202,7 @@ class MPLM_Shortcode {
                             <span class="mplm-legend-swatch mplm-swatch-default"></span> District
                         </span>
                         <span class="mplm-legend-item">
-                            <span class="mplm-legend-swatch mplm-swatch-active"></span> Hovered / Selected
+                            <span class="mplm-legend-swatch mplm-swatch-active"></span> Selected
                         </span>
                     </div>
                 </div>

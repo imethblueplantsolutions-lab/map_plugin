@@ -8,6 +8,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 delete_option( 'mplm_settings' );
+delete_option( 'mplm_subtitle_cleared_v1' );
 delete_transient( 'mplm_live_counts_v1_all' );
 delete_transient( 'mplm_live_counts_v1_active' );
 

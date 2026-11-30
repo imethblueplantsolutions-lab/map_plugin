@@ -29,7 +29,7 @@ require_once MPLM_PLUGIN_DIR . 'includes/class-mplm-shortcode.php';
 function mplm_get_default_settings() {
     return array(
         'map_title'              => 'Explore Properties by District',
-        'map_subtitle'           => 'Hover a district to see live ads, or click to browse available towns.',
+        'map_subtitle'           => '',
         'fill_color'             => '#36C6F4',
         'fill_opacity'           => '0.15',
         'hover_color'            => '#201D56',
@@ -384,9 +384,25 @@ register_activation_hook( __FILE__, function () {
 } );
 
 /**
+ * One-time upgrade: clear legacy default subtitle so existing installs hide it automatically.
+ */
+function mplm_maybe_upgrade_settings() {
+    if ( '1' === (string) get_option( 'mplm_subtitle_cleared_v1', '' ) ) {
+        return;
+    }
+    $saved = get_option( MPLM_OPTION_KEY, false );
+    if ( is_array( $saved ) && isset( $saved['map_subtitle'] ) && 'Hover a district to see live ads, or click to browse available towns.' === $saved['map_subtitle'] ) {
+        $saved['map_subtitle'] = '';
+        update_option( MPLM_OPTION_KEY, $saved );
+    }
+    update_option( 'mplm_subtitle_cleared_v1', '1' );
+}
+
+/**
  * Initialize plugin modules.
  */
 add_action( 'plugins_loaded', function () {
+    mplm_maybe_upgrade_settings();
     MPLM_Admin::init();
     MPLM_Shortcode::init();
 } );
