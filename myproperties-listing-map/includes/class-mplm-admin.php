@@ -446,7 +446,7 @@ class MPLM_Admin {
                             <th>When User Clicks a District on Map</th>
                             <td>
                                 <select name="<?php echo esc_attr( MPLM_OPTION_KEY ); ?>[district_click_action]">
-                                    <option value="panel" <?php selected( $s['district_click_action'], 'panel' ); ?>>Open District &amp; Towns in Side Panel (2nd click opens Search)</option>
+                                    <option value="panel" <?php selected( $s['district_click_action'], 'panel' ); ?>>Open District &amp; Towns in Side Panel</option>
                                     <option value="redirect" <?php selected( $s['district_click_action'], 'redirect' ); ?>>Go Directly to District Search Page</option>
                                 </select>
                             </td>

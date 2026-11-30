@@ -284,12 +284,6 @@
                 return;
             }
 
-            // Second click on already-selected district opens search page directly
-            if (fromMapClick && state.selectedDistrict === slug) {
-                navigateToSearch(d.district_term_id, false);
-                return;
-            }
-
             state.selectedDistrict = slug;
             state.searchQuery = '';
             if (searchInput) searchInput.value = '';

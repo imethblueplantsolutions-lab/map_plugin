@@ -124,7 +124,7 @@ Open **Listing Map** in the left WordPress admin menu (requires `manage_options`
 - **Section Heading / Subtitle:** Default text rendered when shortcode attributes aren't passed.
 - **Default Top-Right Filter:** `all`, `Sell`, or `Rent`.
 - **When User Clicks a District on Map:**
-  - `panel` *(default)*: First click opens the district and its towns in the right-side panel; second click on the same district navigates to `/search/`.
+  - `panel` *(default)*: Opens the district and its towns in the right-side panel (users click **View All** or a town chip to open search).
   - `redirect`: First click redirects immediately to the district search page.
 - **Hide 0-Ad Locations:**
   - `hide_empty_towns` (default `on`): Hides 0-ad towns inside district detail and search results.
