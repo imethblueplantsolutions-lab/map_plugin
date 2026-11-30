@@ -481,7 +481,6 @@
                 });
 
                 var detailHtml = '<div class="mplm-detail-card">' +
-                    '<button type="button" class="mplm-back-btn" data-mplm-back>&larr; All Provinces</button>' +
                     '<div class="mplm-detail-province">' + escapeHtml(d.province_name) + '</div>' +
                     '<h3 class="mplm-detail-heading">' + escapeHtml(d.name) + ' District</h3>' +
                     '<p class="mplm-detail-summary">' + escapeHtml(formatAdLabel(dCount)) + '</p>';
@@ -565,15 +564,6 @@
         }
 
         function bindPanelEvents() {
-            var backBtn = panelBody.querySelector('[data-mplm-back]');
-            if (backBtn) {
-                backBtn.addEventListener('click', function () {
-                    state.selectedDistrict = null;
-                    clearAllSelected();
-                    renderPanel();
-                });
-            }
-
             panelBody.querySelectorAll('[data-mplm-toggle-province]').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     var pSlug = btn.getAttribute('data-mplm-toggle-province');
