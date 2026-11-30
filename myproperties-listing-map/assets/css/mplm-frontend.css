@@ -614,6 +614,48 @@
     color: #6b7280;
 }
 
+/* Preview Mode Badge & Toast */
+.mplm-preview-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #92400e;
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    white-space: nowrap;
+}
+
+.mplm-preview-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 99999;
+    transform: translate(-50%, 14px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    background: var(--mplm-tooltip-bg);
+    color: var(--mplm-tooltip-text);
+    border: 1px solid rgba(var(--mplm-tooltip-accent-rgb), 0.45);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+    max-width: calc(100vw - 32px);
+    text-align: center;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+}
+
+.mplm-preview-toast.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
 /* Mobile & Tablet Responsive */
 @media (max-width: 960px) {
     .mplm-grid {

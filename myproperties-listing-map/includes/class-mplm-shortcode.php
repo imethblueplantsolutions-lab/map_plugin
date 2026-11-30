@@ -45,7 +45,13 @@ class MPLM_Shortcode {
     }
 
     public static function render( $atts = array() ) {
-        $s = mplm_get_settings();
+        $s            = mplm_get_settings();
+        $runtime_mode = mplm_get_runtime_mode();
+        $is_preview   = ( 'preview' === $runtime_mode );
+
+        if ( $is_preview && 'admin_only' === $s['external_preview_visibility'] && ! current_user_can( 'manage_options' ) ) {
+            return '';
+        }
 
         $atts = shortcode_atts(
             array(
@@ -88,6 +94,7 @@ class MPLM_Shortcode {
 
         $payload = array(
             'instanceId'           => $instance_id,
+            'isPreview'            => $is_preview,
             'defaultType'          => $default_type,
             'searchUrl'            => esc_url_raw( $search_url ),
             'hideEmptyTowns'       => ( '1' === (string) $s['hide_empty_towns'] ),
@@ -131,7 +138,7 @@ class MPLM_Shortcode {
         ?>
         <section
             id="<?php echo esc_attr( $instance_id ); ?>"
-            class="mplm-wrapper"
+            class="mplm-wrapper<?php echo $is_preview ? ' mplm-is-preview' : ''; ?>"
             style="<?php echo esc_attr( $inline_vars ); ?>"
             data-mplm-config="<?php echo esc_attr( wp_json_encode( $payload ) ); ?>"
         >
@@ -147,6 +154,11 @@ class MPLM_Shortcode {
                 </div>
 
                 <div class="mplm-header-right">
+                    <?php if ( $is_preview ) : ?>
+                        <span class="mplm-preview-badge" title="Sample preview data. Live AdForest counts and search run on MyProperties.lk only.">
+                            Preview Mode &bull; Sample Data
+                        </span>
+                    <?php endif; ?>
                     <span class="mplm-total-pill" data-mplm-total>
                         <?php echo esc_html( self::format_ad_label( $map_data['totals'][ $default_type ], $default_type ) ); ?>
                     </span>
@@ -214,6 +226,10 @@ class MPLM_Shortcode {
                     </div>
                 </div>
             </div>
+
+            <?php if ( $is_preview ) : ?>
+                <div class="mplm-preview-toast" data-mplm-preview-toast role="status" aria-live="polite" aria-hidden="true"></div>
+            <?php endif; ?>
         </section>
         <?php
         return ob_get_clean();

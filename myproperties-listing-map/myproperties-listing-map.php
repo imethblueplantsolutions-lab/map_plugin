@@ -51,10 +51,74 @@ function mplm_get_default_settings() {
         'hide_empty_towns'       => '1',
         'hide_empty_districts'   => '1',
         'expand_district_search' => '1',
-        'nofollow_links'         => '1',
-        'district_click_action'  => 'panel', // 'panel' or 'redirect'
-        'search_url'             => '/search/',
+        'nofollow_links'              => '1',
+        'district_click_action'       => 'panel', // 'panel' or 'redirect'
+        'search_url'                  => '/search/',
+        'external_preview_visibility' => 'public', // 'public' or 'admin_only'
     );
+}
+
+/**
+ * Return normalized hostnames permitted to run live AdForest mode.
+ */
+function mplm_get_authorized_hosts() {
+    $hosts = apply_filters( 'mplm_authorized_hosts', array( 'myproperties.lk' ) );
+    if ( ! is_array( $hosts ) ) {
+        $hosts = array( 'myproperties.lk' );
+    }
+
+    $normalized = array();
+    foreach ( $hosts as $host ) {
+        $h = strtolower( trim( (string) $host ) );
+        if ( 0 === strpos( $h, 'www.' ) ) {
+            $h = substr( $h, 4 );
+        }
+        if ( '' !== $h ) {
+            $normalized[] = $h;
+        }
+    }
+
+    return array_values( array_unique( $normalized ) );
+}
+
+/**
+ * Return normalized current WordPress site hostname without leading www.
+ */
+function mplm_get_current_site_host() {
+    $host = wp_parse_url( home_url(), PHP_URL_HOST );
+    if ( ! is_string( $host ) || '' === $host ) {
+        return '';
+    }
+    $host = strtolower( trim( $host ) );
+    if ( 0 === strpos( $host, 'www.' ) ) {
+        $host = substr( $host, 4 );
+    }
+    return $host;
+}
+
+/**
+ * Check whether the active site domain is authorized for live mode.
+ */
+function mplm_is_authorized_site() {
+    $host = mplm_get_current_site_host();
+    if ( '' === $host ) {
+        return false;
+    }
+    return in_array( $host, mplm_get_authorized_hosts(), true );
+}
+
+/**
+ * Check whether AdForest post type and location taxonomy are registered.
+ */
+function mplm_has_adforest_schema() {
+    return post_type_exists( 'ad_post' ) && taxonomy_exists( 'ad_country' );
+}
+
+/**
+ * Determine active plugin mode ('live' on authorized MyProperties.lk + AdForest, otherwise 'preview').
+ */
+function mplm_get_runtime_mode() {
+    return ( mplm_is_authorized_site() && mplm_has_adforest_schema() ) ? 'live' : 'preview';
 }
 
 /**
@@ -364,6 +428,10 @@ add_action( 'pre_get_posts', 'mplm_expand_district_search_query', 20 );
 
 function mplm_expand_district_search_query( $query ) {
     if ( is_admin() && ! wp_doing_ajax() ) {
+        return;
+    }
+
+    if ( 'live' !== mplm_get_runtime_mode() ) {
         return;
     }
 

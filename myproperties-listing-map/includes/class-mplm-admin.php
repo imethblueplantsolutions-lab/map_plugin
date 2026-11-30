@@ -41,7 +41,9 @@ class MPLM_Admin {
         }
         wp_enqueue_style( 'wp-color-picker' );
         wp_enqueue_style( 'mplm-admin', MPLM_PLUGIN_URL . 'assets/css/mplm-admin.css', array( 'wp-color-picker' ), MPLM_VERSION );
+        wp_enqueue_style( 'mplm-frontend', MPLM_PLUGIN_URL . 'assets/css/mplm-frontend.css', array(), MPLM_VERSION );
         wp_enqueue_script( 'mplm-admin', MPLM_PLUGIN_URL . 'assets/js/mplm-admin.js', array( 'jquery', 'wp-color-picker' ), MPLM_VERSION, true );
+        wp_enqueue_script( 'mplm-frontend', MPLM_PLUGIN_URL . 'assets/js/mplm-frontend.js', array(), MPLM_VERSION, true );
     }
 
     public static function register_settings() {
@@ -109,6 +111,11 @@ class MPLM_Admin {
 
         $search_url = isset( $input['search_url'] ) ? trim( sanitize_text_field( $input['search_url'] ) ) : '/search/';
         $clean['search_url'] = '' !== $search_url ? $search_url : '/search/';
+
+        $allowed_vis = array( 'public', 'admin_only' );
+        $clean['external_preview_visibility'] = ( isset( $input['external_preview_visibility'] ) && in_array( $input['external_preview_visibility'], $allowed_vis, true ) )
+            ? $input['external_preview_visibility']
+            : 'public';
 
         MPLM_Locations::clear_cache();
 
@@ -240,6 +247,9 @@ class MPLM_Admin {
         }
 
         $s            = mplm_get_settings();
+        $runtime_mode = mplm_get_runtime_mode();
+        $is_preview   = ( 'preview' === $runtime_mode );
+        $current_host = mplm_get_current_site_host();
         $uploaded_svg = mplm_get_uploaded_svg_path();
         $svg_path     = mplm_get_svg_file_path();
         $map_data     = MPLM_Locations::get_map_data( '1' === (string) $s['only_active_ads'] );
@@ -258,6 +268,16 @@ class MPLM_Admin {
             <!-- Status & Live Counts Bar -->
             <div class="mplm-status-grid">
                 <div class="mplm-status-card">
+                    <span class="mplm-status-label">Plugin Mode</span>
+                    <?php if ( ! $is_preview ) : ?>
+                        <strong class="mplm-ok">&#10004; Live Mode</strong>
+                        <small>Authorized: <code><?php echo esc_html( $current_host ); ?></code></small>
+                    <?php else : ?>
+                        <strong class="mplm-warn">&#9679; Preview Mode</strong>
+                        <small>Host: <code><?php echo esc_html( $current_host ? $current_host : 'unknown' ); ?></code> (Live mode locked to <code>myproperties.lk</code>)</small>
+                    <?php endif; ?>
+                </div>
+                <div class="mplm-status-card">
                     <span class="mplm-status-label">Sri Lanka SVG Map</span>
                     <?php if ( '' !== $uploaded_svg ) : ?>
                         <strong class="mplm-ok">&#10004; Ready (Custom)</strong>
@@ -271,17 +291,17 @@ class MPLM_Admin {
                     <?php endif; ?>
                 </div>
                 <div class="mplm-status-card">
-                    <span class="mplm-status-label">Total Live Ads</span>
+                    <span class="mplm-status-label"><?php echo $is_preview ? 'Sample Total Ads' : 'Total Live Ads'; ?></span>
                     <strong><?php echo intval( $totals['all'] ); ?></strong>
-                    <small>Across 309 mapped locations</small>
+                    <small><?php echo $is_preview ? 'Demo counts for UI preview' : 'Across 309 mapped locations'; ?></small>
                 </div>
                 <div class="mplm-status-card">
-                    <span class="mplm-status-label">Sell Ads</span>
+                    <span class="mplm-status-label"><?php echo $is_preview ? 'Sample Sell Ads' : 'Sell Ads'; ?></span>
                     <strong><?php echo intval( $totals['Sell'] ); ?></strong>
                     <small><code>_adforest_ad_type = Sell</code></small>
                 </div>
                 <div class="mplm-status-card">
-                    <span class="mplm-status-label">Rent Ads</span>
+                    <span class="mplm-status-label"><?php echo $is_preview ? 'Sample Rent Ads' : 'Rent Ads'; ?></span>
                     <strong><?php echo intval( $totals['Rent'] ); ?></strong>
                     <small><code>_adforest_ad_type = Rent</code></small>
                 </div>
@@ -471,6 +491,16 @@ class MPLM_Admin {
                                 <p class="description">Default: <code>/search/</code></p>
                             </td>
                         </tr>
+                        <tr>
+                            <th>External Site Preview Visibility</th>
+                            <td>
+                                <select name="<?php echo esc_attr( MPLM_OPTION_KEY ); ?>[external_preview_visibility]">
+                                    <option value="public" <?php selected( $s['external_preview_visibility'], 'public' ); ?>>Public Demo Preview (visible to everyone on preview sites)</option>
+                                    <option value="admin_only" <?php selected( $s['external_preview_visibility'], 'admin_only' ); ?>>Logged-in Administrators Only on preview sites</option>
+                                </select>
+                                <p class="description">Applies only when installed outside <code>myproperties.lk</code> (in Preview Mode).</p>
+                            </td>
+                        </tr>
                     </table>
 
                     <?php submit_button( 'Save Settings' ); ?>
@@ -487,6 +517,16 @@ class MPLM_Admin {
                     <?php wp_nonce_field( 'mplm_reset_defaults_action', 'mplm_reset_defaults_nonce' ); ?>
                     <button type="submit" name="mplm_reset_defaults_submit" class="button">Reset Colors to Defaults</button>
                 </form>
+            </div>
+
+            <!-- Interactive Map Preview -->
+            <div class="mplm-admin-card mplm-admin-preview-card">
+                <h2>Live Map Preview</h2>
+                <p class="description">
+                    Interactive preview using your saved colors, drop shadow, and settings above
+                    (<?php echo $is_preview ? 'showing Preview Mode sample counts' : 'showing live MyProperties.lk counts'; ?>).
+                </p>
+                <?php echo MPLM_Shortcode::render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
         </div>
         <?php

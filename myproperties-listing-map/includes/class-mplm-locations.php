@@ -309,9 +309,13 @@ class MPLM_Locations {
     }
 
     /**
-     * Build complete frontend data payload with live All / Sell / Rent counts.
+     * Build map payload either from live AdForest database rows or preview sample counts.
      */
     public static function get_map_data( $only_active = false ) {
+        if ( 'live' !== mplm_get_runtime_mode() ) {
+            return self::get_preview_map_data();
+        }
+
         $cache_key = self::CACHE_KEY . ( $only_active ? '_active' : '_all' );
         $cached    = get_transient( $cache_key );
         if ( false !== $cached && is_array( $cached ) ) {
@@ -407,6 +411,125 @@ class MPLM_Locations {
             }
         }
 
+        $data = self::assemble_map_data( $town_posts, $site_posts, $live_names, $dynamic_towns );
+        set_transient( $cache_key, $data, self::CACHE_TTL );
+        return $data;
+    }
+
+    /**
+     * Deterministic sample dataset used in Preview Mode on non-MyProperties sites.
+     */
+    public static function get_preview_map_data() {
+        static $preview_cache = null;
+        if ( null !== $preview_cache ) {
+            return $preview_cache;
+        }
+
+        // Sample (Sell, Rent) counts keyed by ad_country term_id across all 9 provinces & 25 districts.
+        $sample_counts = array(
+            // Western Province
+            492 => array( 18, 12 ), // Colombo
+            493 => array( 9, 7 ),   // Dehiwala
+            494 => array( 6, 4 ),   // Moratuwa
+            495 => array( 11, 8 ),  // Nugegoda
+            496 => array( 7, 3 ),   // Maharagama
+            498 => array( 6, 5 ),   // Rajagiriya
+            506 => array( 14, 5 ),  // Malabe
+            507 => array( 10, 6 ),  // Battaramulla
+            511 => array( 8, 2 ),   // Homagama
+            512 => array( 9, 4 ),   // Gampaha
+            513 => array( 11, 6 ),  // Negombo
+            515 => array( 6, 4 ),   // Wattala
+            521 => array( 5, 3 ),   // Kiribathgoda
+            522 => array( 7, 2 ),   // Kadawatha
+            533 => array( 5, 2 ),   // Kalutara
+            534 => array( 4, 1 ),   // Horana
+            825 => array( 8, 4 ),   // Panadura
+            // Central Province
+            592 => array( 12, 6 ),  // Kandy
+            593 => array( 5, 2 ),   // Katugastota
+            594 => array( 4, 3 ),   // Peradeniya
+            612 => array( 4, 1 ),   // Matale
+            613 => array( 3, 1 ),   // Dambulla
+            622 => array( 5, 3 ),   // Nuwara Eliya
+            // Southern Province
+            552 => array( 10, 5 ),  // Galle
+            553 => array( 6, 4 ),   // Hikkaduwa
+            559 => array( 4, 3 ),   // Unawatuna
+            572 => array( 6, 2 ),   // Matara
+            573 => array( 4, 2 ),   // Weligama
+            582 => array( 4, 1 ),   // Hambantota
+            583 => array( 3, 1 ),   // Tangalle
+            // North Western Province
+            732 => array( 8, 3 ),   // Kurunegala
+            733 => array( 4, 1 ),   // Kuliyapitiya
+            752 => array( 4, 2 ),   // Puttalam
+            753 => array( 5, 2 ),   // Chilaw
+            // Sabaragamuwa Province
+            762 => array( 5, 2 ),   // Ratnapura
+            772 => array( 4, 1 ),   // Kegalle
+            // North Central Province
+            712 => array( 5, 2 ),   // Anuradhapura
+            722 => array( 3, 1 ),   // Polonnaruwa
+            // Uva Province
+            782 => array( 3, 2 ),   // Badulla
+            783 => array( 3, 1 ),   // Bandarawela
+            784 => array( 4, 3 ),   // Ella
+            792 => array( 2, 1 ),   // Monaragala
+            // Eastern Province
+            682 => array( 4, 3 ),   // Trincomalee
+            686 => array( 3, 2 ),   // Nilaveli
+            692 => array( 3, 2 ),   // Batticaloa
+            702 => array( 2, 1 ),   // Ampara
+            // Northern Province
+            632 => array( 6, 3 ),   // Jaffna
+            642 => array( 2, 0 ),   // Kilinochchi
+            652 => array( 2, 1 ),   // Mannar
+            672 => array( 3, 1 ),   // Vavuniya
+            662 => array( 1, 1 ),   // Mullaitivu
+        );
+
+        $town_posts = array();
+        $site_posts = array(
+            'all'  => array(),
+            'Sell' => array(),
+            'Rent' => array(),
+        );
+        $next_pid = 1;
+
+        foreach ( $sample_counts as $tid => $pair ) {
+            $sell_count = intval( $pair[0] );
+            $rent_count = intval( $pair[1] );
+            $town_posts[ $tid ] = array(
+                'all'  => array(),
+                'Sell' => array(),
+                'Rent' => array(),
+            );
+
+            for ( $i = 0; $i < $sell_count; $i++ ) {
+                $pid = $next_pid++;
+                $town_posts[ $tid ]['all'][ $pid ]  = true;
+                $town_posts[ $tid ]['Sell'][ $pid ] = true;
+                $site_posts['all'][ $pid ]          = true;
+                $site_posts['Sell'][ $pid ]         = true;
+            }
+            for ( $i = 0; $i < $rent_count; $i++ ) {
+                $pid = $next_pid++;
+                $town_posts[ $tid ]['all'][ $pid ]  = true;
+                $town_posts[ $tid ]['Rent'][ $pid ] = true;
+                $site_posts['all'][ $pid ]          = true;
+                $site_posts['Rent'][ $pid ]         = true;
+            }
+        }
+
+        $preview_cache = self::assemble_map_data( $town_posts, $site_posts, array(), array() );
+        return $preview_cache;
+    }
+
+    /**
+     * Assemble normalized province -> district -> town payload from deduplicated post buckets.
+     */
+    private static function assemble_map_data( $town_posts, $site_posts, $live_names, $dynamic_towns ) {
         $provinces_out = array();
         $districts_out = array();
 
@@ -507,7 +630,7 @@ class MPLM_Locations {
             );
         }
 
-        $data = array(
+        return array(
             'totals'    => array(
                 'all'  => count( $site_posts['all'] ),
                 'Sell' => count( $site_posts['Sell'] ),
@@ -516,8 +639,5 @@ class MPLM_Locations {
             'provinces' => $provinces_out,
             'districts' => $districts_out,
         );
-
-        set_transient( $cache_key, $data, self::CACHE_TTL );
-        return $data;
     }
 }

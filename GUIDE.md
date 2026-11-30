@@ -2,6 +2,10 @@
 
 **MyProperties Listing Map** (`v1.0.0`) is a WordPress plugin built for **AdForest** (`myproperties.lk`). It renders an interactive **25-district Sri Lanka SVG map** alongside a searchable **Province → District → Town** explorer with live **All / Sell / Rent** listing counts and automatic district-level search expansion.
 
+It supports two automatic modes:
+- **Live Mode (`myproperties.lk` with AdForest):** Queries live `ad_post` / `ad_country` listings, links directly to `/search/?country_id=...`, and enables district-level search expansion.
+- **Public Preview Mode (any other WordPress website, or without AdForest):** Populates realistic sample Sri Lanka counts so designers and clients can preview the full interactive map and color customization on any WordPress site, while keeping live AdForest queries and `/search/` integration locked to `myproperties.lk`.
+
 - **Requires WordPress:** 5.8+ (tested up to 6.7)
 - **Requires PHP:** 7.4+
 - **Shortcode:** `[myproperties_listing_map]`
@@ -86,8 +90,9 @@ Example:
 Open **Listing Map** in the left WordPress admin menu (requires `manage_options` capability).
 
 ### Status Cards
+- **Plugin Mode:** Displays `Live Mode` when running on `myproperties.lk` with AdForest (`ad_post` + `ad_country`) active, or `Preview Mode` on any other WordPress website.
 - **Sri Lanka SVG Map:** Shows `Ready (Bundled)` when using the built-in `assets/lk.svg`, or `Ready (Custom)` when an uploaded override is active.
-- **Total Live Ads / Sell Ads / Rent Ads:** Shows live deduplicated counts across all mapped locations (`_adforest_ad_type = Sell` / `Rent`).
+- **Total / Sell / Rent Ads:** Shows live deduplicated counts on `myproperties.lk` (`_adforest_ad_type = Sell` / `Rent`), or realistic sample counts when in Preview Mode.
 
 ### Section 1: Sri Lanka SVG Map File (`lk.svg`)
 - Uploading is **optional** because `lk.svg` is already bundled.
@@ -129,10 +134,12 @@ Open **Listing Map** in the left WordPress admin menu (requires `manage_options`
   - `only_active_ads` (default `off`): Restricts counts to ads with post meta `_adforest_ad_status_ = 'active'`.
   - `nofollow_links` (default `on`): Adds `rel="nofollow"` to generated `/search/` links.
   - `search_url` (default `/search/`): Base path or full URL for AdForest search results.
+  - `external_preview_visibility` (default `public`): When installed outside `myproperties.lk` (Preview Mode), choose `public` so designers/clients can preview without logging in, or `admin_only` to restrict the shortcode preview to logged-in Administrators.
 
-### Tools
+### Tools & Admin Live Preview
 - **Refresh Live Ad Counts:** Clears `mplm_live_counts_v1_all` and `mplm_live_counts_v1_active` transients immediately. Counts also auto-refresh every 5 minutes (`300s`) and auto-invalidate on `save_post_ad_post`, `deleted_post`, `trashed_post`, `untrashed_post`, `set_object_terms`, and `ad_country` term edits.
 - **Reset Colors to Defaults:** Restores all plugin options to default values.
+- **Live Map Preview:** Embedded at the bottom of **Listing Map** settings so you can test saved colors, shadows, and panel interactions directly inside WordPress Admin. In Preview Mode, clicking town chips or district links shows an inline toast instead of navigating away.
 
 ---
 

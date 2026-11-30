@@ -1,6 +1,6 @@
 /* MyProperties Listing Map - Admin Styles */
 .mplm-admin-wrap {
-    max-width: 960px;
+    max-width: 1180px;
 }
 
 .mplm-admin-intro {
@@ -88,4 +88,9 @@
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
+}
+
+.mplm-admin-preview-card .mplm-wrapper {
+    margin: 14px 0 0 0;
+    max-width: 100%;
 }

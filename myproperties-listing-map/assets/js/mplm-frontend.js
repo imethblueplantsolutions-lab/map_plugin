@@ -158,8 +158,23 @@
         var typeSelect = wrapper.querySelector('[data-mplm-type-select]');
         var panelBody = wrapper.querySelector('[data-mplm-panel-body]');
         var searchInput = wrapper.querySelector('[data-mplm-search]');
+        var previewToast = wrapper.querySelector('[data-mplm-preview-toast]');
+        var isPreview = !!config.isPreview;
+        var previewTimer = null;
 
         var shapeMap = {}; // slug => array of SVG elements
+
+        function showPreviewNotice(targetUrl) {
+            if (!previewToast) return;
+            previewToast.textContent = 'Preview Mode: Search link (' + targetUrl + ') is live on MyProperties.lk only.';
+            previewToast.classList.add('is-visible');
+            previewToast.setAttribute('aria-hidden', 'false');
+            if (previewTimer) clearTimeout(previewTimer);
+            previewTimer = setTimeout(function () {
+                previewToast.classList.remove('is-visible');
+                previewToast.setAttribute('aria-hidden', 'true');
+            }, 4200);
+        }
 
         function buildSearchUrl(termId, isExactCity) {
             var base = config.searchUrl || '/search/';
@@ -172,6 +187,23 @@
                 url += '&mplm_exact=1';
             }
             return url;
+        }
+
+        function navigateToSearch(termId, isExactCity) {
+            var url = buildSearchUrl(termId, isExactCity);
+            if (isPreview) {
+                showPreviewNotice(url);
+                return;
+            }
+            window.location.href = url;
+        }
+
+        function buildLinkAttrs(termId, isExactCity, relAttr) {
+            var targetUrl = buildSearchUrl(termId, isExactCity);
+            if (isPreview) {
+                return ' href="#mplm-preview" data-mplm-preview-url="' + escapeHtml(targetUrl) + '"';
+            }
+            return ' href="' + escapeHtml(targetUrl) + '"' + relAttr;
         }
 
         function formatAdLabel(count) {
@@ -248,13 +280,13 @@
 
             var d = districts[slug];
             if (fromMapClick && config.districtClickAction === 'redirect') {
-                window.location.href = buildSearchUrl(d.district_term_id);
+                navigateToSearch(d.district_term_id, false);
                 return;
             }
 
             // Second click on already-selected district opens search page directly
             if (fromMapClick && state.selectedDistrict === slug) {
-                window.location.href = buildSearchUrl(d.district_term_id);
+                navigateToSearch(d.district_term_id, false);
                 return;
             }
 
@@ -423,7 +455,7 @@
                     html += '<div class="mplm-search-group-title" style="margin-top:14px;">Matching Towns</div>';
                     html += '<div class="mplm-town-chips">';
                     matchedTowns.forEach(function (item) {
-                        html += '<a class="mplm-town-link" href="' + escapeHtml(buildSearchUrl(item.town.term_id, !!item.town.is_district)) + '"' + relAttr + '>' +
+                        html += '<a class="mplm-town-link"' + buildLinkAttrs(item.town.term_id, !!item.town.is_district, relAttr) + '>' +
                             escapeHtml(item.town.name) + ' <small style="opacity:.65;">(' + escapeHtml(item.district.name) + ')</small>' +
                             '<span>' + item.count + '</span>' +
                         '</a>';
@@ -461,7 +493,7 @@
                     '<p class="mplm-detail-summary">' + escapeHtml(formatAdLabel(dCount)) + '</p>';
 
                 if (dCount > 0) {
-                    detailHtml += '<a class="mplm-primary-cta" href="' + escapeHtml(buildSearchUrl(d.district_term_id, false)) + '"' + relAttr + '>' +
+                    detailHtml += '<a class="mplm-primary-cta"' + buildLinkAttrs(d.district_term_id, false, relAttr) + '>' +
                         'View All ' + dCount + ' Ads in ' + escapeHtml(d.name) + ' &rarr;</a>';
                 }
 
@@ -470,7 +502,7 @@
                         '<div class="mplm-town-chips">';
                     visibleTowns.forEach(function (t) {
                         var tc = (t.counts && t.counts[state.adType]) ? t.counts[state.adType] : 0;
-                        detailHtml += '<a class="mplm-town-link" href="' + escapeHtml(buildSearchUrl(t.term_id, !!t.is_district)) + '"' + relAttr + '>' +
+                        detailHtml += '<a class="mplm-town-link"' + buildLinkAttrs(t.term_id, !!t.is_district, relAttr) + '>' +
                             escapeHtml(t.name) + '<span>' + tc + '</span>' +
                         '</a>';
                     });
@@ -568,6 +600,15 @@
                     selectDistrict(slug, false);
                 });
             });
+
+            if (isPreview) {
+                panelBody.querySelectorAll('[data-mplm-preview-url]').forEach(function (link) {
+                    link.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        showPreviewNotice(link.getAttribute('data-mplm-preview-url'));
+                    });
+                });
+            }
         }
 
         // Top-right All / Sell / Rent filter change
